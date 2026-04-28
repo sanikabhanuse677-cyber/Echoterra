@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Echoterra: Worlds in Harmony</title>
+    <style>
+        :root {
+            /* Light/Peaceful Theme */
+            --bg-grad-1: #e0eafc;
+            --bg-grad-2: #cfdef3;
+            --glass-bg: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --text-color: #2c3e50;
+            --accent: #4a90e2;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            /* Dark/Cyber Dream Theme */
+            --bg-grad-1: #0f2027;
+            --bg-grad-2: #203a43;
+            --glass-bg: rgba(16, 25, 33, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-color: #e0eafc;
+            --accent: #00ffcc;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            color: var(--text-color);
+            overflow: hidden;
+            transition: background 1s ease, color 0.5s ease;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- LOADER STYLES --- */
+        #loader-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f2027, #203a43); /* Always dark for loader */
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #e0eafc;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #00ffcc;
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+            margin-bottom: 25px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+        }
+
+        #loader-text {
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        /* --------------------- */
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Glassmorphism UI */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px var(--shadow);
+            border-radius: 16px;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        .top-bar {
+            pointer-events: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        .title-area h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .title-area p {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .controls-top button {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .controls-top button:hover {
+            background: var(--text-color);
+            color: var(--bg-grad-1);
+        }
+
+        .bottom-bar {
+            pointer-events: auto;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        .palette {
+            display: flex;
+            gap: 15px;
+            padding: 15px 25px;
+        }
+
+        .palette-item {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            transition: transform 0.2s, background 0.2s;
+            position: relative;
+        }
+
+        .palette-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 5px 15px var(--shadow);
+        }
+
+        .palette-item:active {
+            cursor: grabbing;
+        }
+
+        .palette-item.locked {
+            opacity: 0.4;
+            filter: grayscale(100%);
+            cursor: not-allowed;
+        }
+        
+        .palette-item.locked:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .palette-icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        .palette-label {
+            font-size: 0.6rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* Start Overlay */
+        #start-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            flex-direction: column;
+            text-align: center;
+            transition: opacity 1s ease;
+        }
+
+        .start-modal {
+            padding: 40px;
+            max-width: 500px;
+        }
+
+        .start-modal h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+
+        .start-modal p {
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #ddd;
+        }
+
+        .start-btn {
+            background: white;
+            color: black;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255,255,255,0.6);
+        }
+
+        /* Drag Ghost */
+        .drag-ghost {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1000;
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: var(--glass-bg);
+            border: 1px solid var(--accent);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            color: var(--text-color);
+        }
+
+        /* Messages */
+        #message-box {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            padding: 10px 25px;
+            border-radius: 20px;
+            border: 1px solid var(--accent);
+            color: var(--text-color);
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .palette { flex-wrap: wrap; justify-content: center; }
+            .palette-item { width: 50px; height: 50px; }
+            .top-bar { flex-direction: column; gap: 15px; }
+            .stats { margin-top: 10px; }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- Loading Screen -->
+    <div id="loader-screen">
+        <div class="loader-ring"></div>
+        <div id="loader-text">Harmonizing Frequencies...</div>
+    </div>
+
+    <!-- Start Overlay (Required to init Audio Context via user gesture) -->
+    <div id="start-overlay">
+        <div class="start-modal glass">
+            <h1>Echoterra</h1>
+            <p>Welcome to a silent world. Drag elements from the palette below onto the canvas to build a landscape and compose generative music in real-time.</p>
+            <button class="start-btn" id="btn-start">Awaken the World</button>
+        </div>
+    </div>
+
+    <!-- Notification Message -->
+    <div id="message-box"></div>
+
+    <!-- Canvas for rendering the world -->
+    <div id="canvas-container">
+        <canvas id="world-canvas"></canvas>
+    </div>
+
+    <!-- UI Overlay -->
+    <div id="ui-layer">
+        
+        <div class="top-bar glass">
+            <div class="title-area">
+                <h1>Echoterra</h1>
+                <p>Worlds in Harmony</p>
+            </div>
+            <div class="stats">
+                <div>Harmony: <span id="val-harmony">0</span></div>
+                <div>Elements: <span id="val-elements">0</span></div>
+            </div>
+            <div class="controls-top">
+                <button id="btn-weather" style="display: none;">Toggle Weather</button>
+                <button id="btn-theme">Dark Mode</button>
+            </div>
+        </div>
+
+        <div class="bottom-bar">
+            <div class="palette glass" id="palette-container">
+                <!-- Elements will be generated by JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * Echoterra: Worlds in Harmony
+         */
+
+        // ==========================================
+        // 1. CONFIGURATION & STATE
+        // ==========================================
+        
+        const ELEMENT_TYPES = {
+            water: { id: 'water', icon: '💧', label: 'Water', unlockAt: 0, desc: 'Adds ambient pads.' },
+            trees: { id: 'trees', icon: '🌳', label: 'Trees', unlockAt: 0, desc: 'Adds melodic plucks.' },
+            mountains: { id: 'mountains', icon: '⛰️', label: 'Peaks', unlockAt: 5, desc: 'Adds deep drone bass.' },
+            creatures: { id: 'creatures', icon: '🦋', label: 'Life', unlockAt: 10, desc: 'Adds rhythmic heartbeat.' },
+            wind: { id: 'wind', icon: '🌬️', label: 'Wind', unlockAt: 15, desc: 'Adds sweeping textures.' },
+            crystals: { id: 'crystals', icon: '✨', label: 'Crystal', unlockAt: 25, desc: 'Adds ethereal arpeggios.' }
+        };
+
+        const STATE = {
+            isRunning: false,
+            theme: 'light',
+            harmony: 0,
+            weatherUnlocked: false,
+            weatherActive: false,
+            weatherType: 'rain',
+            elements: [], 
+            unlocked: ['water', 'trees'],
+            counts: { water: 0, trees: 0, mountains: 0, creatures: 0, wind: 0, crystals: 0 }
+        };
+
+        // ==========================================
+        // 2. AUDIO ENGINE (Procedural Synthesis)
+        // ==========================================
+
+        class AudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                
+                this.isPlaying = false;
+                this.current16thNote = 0;
+                this.lookahead = 25.0; 
+                this.scheduleAheadTime = 0.1; 
+                this.nextNoteTime = 0.0;
+                this.timerID = null;
+                this.bpm = 90;
+
+                this.scale = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+                this.rootNote = 220.00; 
+                this.fifthNote = 329.63; 
+
+                this.windNoiseNode = null;
+                this.windFilter = null;
+                this.droneOsc = null;
+                this.droneGain = null;
+            }
+
+            init() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.8;
+                
+                this.compressor = this.ctx.createDynamicsCompressor();
+                this.compressor.threshold.setValueAtTime(-24, this.ctx.currentTime);
+                this.compressor.knee.setValueAtTime(30, this.ctx.currentTime);
+                this.compressor.ratio.setValueAtTime(12, this.ctx.currentTime);
+                this.compressor.attack.setValueAtTime(0.003, this.ctx.currentTime);
+                this.compressor.release.setValueAtTime(0.25, this.ctx.currentTime);
+
+                this.masterGain.connect(this.compressor);
+                this.compressor.connect(this.ctx.destination);
+
+                this.nextNoteTime = this.ctx.currentTime + 0.1;
+                this.startSequencer();
+                this.initPersistentSounds();
+            }
+
+            initPersistentSounds() {
+                this.droneOsc = this.ctx.createOscillator();
+                this.droneOsc.type = 'sawtooth';
+                this.droneOsc.frequency.value = this.rootNote / 4; 
+                
+                let droneFilter = this.ctx.createBiquadFilter();
+                droneFilter.type = 'lowpass';
+                droneFilter.frequency.value = 150;
+                
+                this.droneGain = this.ctx.createGain();
+                this.droneGain.gain.value = 0; 
+                
+                this.droneOsc.connect(droneFilter);
+                droneFilter.connect(this.droneGain);
+                this.droneGain.connect(this.masterGain);
+                this.droneOsc.start();
+
+                let bufferSize = this.ctx.sampleRate * 2;
+                let noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                let output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                
+                this.windNoiseNode = this.ctx.createBufferSource();
+                this.windNoiseNode.buffer = noiseBuffer;
+                this.windNoiseNode.loop = true;
+
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'bandpass';
+                this.windFilter.frequency.value = 1000;
+                this.windFilter.Q.value = 1.5;
+
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.value = 0;
+
+                this.windNoiseNode.connect(this.windFilter);
+                this.windFilter.connect(this.windGain);
+                this.windGain.connect(this.masterGain);
+                this.windNoiseNode.start();
+                
+                let windLfo = this.ctx.createOscillator();
+                windLfo.type = 'sine';
+                windLfo.frequency.value = 0.1; 
+                let windLfoGain = this.ctx.createGain();
+                windLfoGain.gain.value = 800;
+                windLfo.connect(windLfoGain);
+                windLfoGain.connect(this.windFilter.frequency);
+                windLfo.start();
+            }
+
+            nextNote() {
+                const secondsPerBeat = 60.0 / this.bpm;
+                this.nextNoteTime += 0.25 * secondsPerBeat;
+                this.current16thNote++;
+                if (this.current16thNote === 16) {
+                    this.current16thNote = 0;
+                }
+            }
+
+            scheduleNote(beatNumber, time) {
+                const counts = STATE.counts;
+
+                if (counts.water > 0 && beatNumber === 0) {
+                    let vol = Math.min(0.3, counts.water * 0.05);
+                    this.playPad(this.rootNote, time, vol);
+                    if (counts.water > 3) this.playPad(this.fifthNote, time, vol * 0.8);
+                    if (counts.water > 8) this.playPad(this.scale[2], time, vol * 0.6); 
+                }
+
+                if (counts.trees > 0) {
+                    let prob = Math.min(0.8, counts.trees * 0.08);
+                    if (beatNumber % 2 === 0 || Math.random() < 0.3) {
+                        if (Math.random() < prob) {
+                            let note = this.scale[Math.floor(Math.random() * this.scale.length)];
+                            let vol = Math.min(0.2, 0.05 + counts.trees * 0.01);
+                            this.playPluck(note, time, vol);
+                        }
+                    }
+                }
+
+                if (counts.creatures > 0) {
+                    if (beatNumber % 4 === 0) {
+                        let vol = Math.min(0.5, counts.creatures * 0.1);
+                        this.playKick(time, vol);
+                    }
+                    if (counts.creatures > 4 && (beatNumber === 6 || beatNumber === 14)) {
+                        let vol = Math.min(0.1, counts.creatures * 0.02);
+                        this.playPluck(880, time, vol, 'square'); 
+                    }
+                }
+
+                if (counts.crystals > 0) {
+                    let prob = Math.min(0.9, counts.crystals * 0.15);
+                    if (Math.random() < prob) {
+                        let highScale = this.scale.map(f => f * 2);
+                        let note = highScale[beatNumber % highScale.length];
+                        let vol = Math.min(0.08, counts.crystals * 0.01);
+                        this.playArp(note, time, vol);
+                    }
+                }
+
+                if (this.droneGain) {
+                    let targetDroneVol = Math.min(0.4, counts.mountains * 0.05);
+                    this.droneGain.gain.setTargetAtTime(targetDroneVol, time, 0.5);
+                }
+
+                if (this.windGain) {
+                    let targetWindVol = Math.min(0.3, counts.wind * 0.04);
+                    if (STATE.weatherActive) targetWindVol += 0.2;
+                    this.windGain.gain.setTargetAtTime(targetWindVol, time, 1.0);
+                }
+            }
+
+            playPad(freq, time, vol) {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(vol, time + 2.0);
+                gain.gain.linearRampToValueAtTime(0, time + 4.0); 
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                
+                osc.start(time);
+                osc.stop(time + 4.0);
+                
+                setTimeout(() => { gain.disconnect(); }, 4500);
+            }
+
+            playPluck(freq, time, vol, type='triangle') {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                let filter = this.ctx.createBiquadFilter();
+                
+                osc.type = type;
+                osc.frequency.value = freq;
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(freq * 2, time);
+                filter.frequency.exponentialRampToValueAtTime(freq / 2, time + 0.5);
+
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(vol, time + 0.02); 
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.5); 
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                
+                osc.start(time);
+                osc.stop(time + 0.5);
+                
+                setTimeout(() => { gain.disconnect(); filter.disconnect(); }, 600);
+            }
+
+            playArp(freq, time, vol) {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(vol, time + 0.01); 
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15); 
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                
+                osc.start(time);
+                osc.stop(time + 0.2);
+                
+                setTimeout(() => { gain.disconnect(); }, 300);
+            }
+
+            playKick(time, vol) {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                
+                osc.type = 'sine';
+                
+                osc.frequency.setValueAtTime(150, time);
+                osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                
+                osc.start(time);
+                osc.stop(time + 0.5);
+                
+                setTimeout(() => { gain.disconnect(); }, 600);
+            }
+
+            scheduler() {
+                while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadTime) {
+                    this.scheduleNote(this.current16thNote, this.nextNoteTime);
+                    this.nextNote();
+                }
+                this.timerID = setTimeout(() => this.scheduler(), this.lookahead);
+            }
+
+            startSequencer() {
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                this.scheduler();
+            }
+        }
+
+        // ==========================================
+        // 3. VISUAL ENGINE (Canvas Drawing)
+        // ==========================================
+
+        class VisualEngine {
+            constructor() {
+                this.canvas = document.getElementById('world-canvas');
+                this.ctx = this.canvas.getContext('2d', { alpha: false });
+                this.particles = [];
+                this.ripples = [];
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            addRipple(x, y) {
+                this.ripples.push({ x, y, radius: 0, opacity: 1 });
+            }
+
+            initWeather() {
+                this.particles = [];
+                if (!STATE.weatherActive) return;
+                let count = STATE.weatherType === 'rain' ? 200 : 100;
+                for (let i = 0; i < count; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        speedY: STATE.weatherType === 'rain' ? 10 + Math.random() * 10 : 2 + Math.random() * 3,
+                        speedX: STATE.weatherType === 'rain' ? 2 : -1 + Math.random() * 2,
+                        size: STATE.weatherType === 'rain' ? 1 : 2 + Math.random() * 3
+                    });
+                }
+            }
+
+            drawLoop(time) {
+                let bgGradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                if (STATE.theme === 'light') {
+                    bgGradient.addColorStop(0, '#e0eafc');
+                    bgGradient.addColorStop(1, '#cfdef3');
+                } else {
+                    bgGradient.addColorStop(0, '#0f2027');
+                    bgGradient.addColorStop(0.5, '#203a43');
+                    bgGradient.addColorStop(1, '#2c5364');
+                }
+                this.ctx.fillStyle = bgGradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                let sortedElements = [...STATE.elements].sort((a, b) => a.y - b.y);
+
+                sortedElements.forEach(el => {
+                    let px = el.x * this.canvas.width;
+                    let py = el.y * this.canvas.height;
+                    let age = time - el.birthTime;
+                    
+                    let scale = Math.min(1, age / 500);
+                    if (scale < 1) {
+                         this.ctx.translate(px, py);
+                         this.ctx.scale(scale, scale);
+                         this.ctx.translate(-px, -py);
+                    }
+
+                    this.drawElement(el.type, px, py, time);
+
+                    if (scale < 1) {
+                         this.ctx.setTransform(1, 0, 0, 1, 0, 0); 
+                    }
+                });
+
+                for (let i = this.ripples.length - 1; i >= 0; i--) {
+                    let r = this.ripples[i];
+                    this.ctx.beginPath();
+                    this.ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                    this.ctx.strokeStyle = `rgba(255, 255, 255, ${r.opacity})`;
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                    r.radius += 2;
+                    r.opacity -= 0.02;
+                    if (r.opacity <= 0) this.ripples.splice(i, 1);
+                }
+
+                if (STATE.weatherActive) {
+                    this.ctx.fillStyle = STATE.theme === 'light' ? 'rgba(74, 144, 226, 0.5)' : 'rgba(255, 255, 255, 0.5)';
+                    this.particles.forEach(p => {
+                        this.ctx.beginPath();
+                        if (STATE.weatherType === 'rain') {
+                            this.ctx.moveTo(p.x, p.y);
+                            this.ctx.lineTo(p.x + p.speedX * 2, p.y + p.speedY * 2);
+                            this.ctx.strokeStyle = this.ctx.fillStyle;
+                            this.ctx.lineWidth = 1.5;
+                            this.ctx.stroke();
+                        } else { 
+                            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                            this.ctx.fill();
+                        }
+                        
+                        p.x += p.speedX;
+                        p.y += p.speedY;
+                        
+                        if (p.y > this.canvas.height) {
+                            p.y = 0;
+                            p.x = Math.random() * this.canvas.width;
+                        }
+                    });
+                }
+
+                requestAnimationFrame((t) => this.drawLoop(t));
+            }
+
+            drawElement(type, x, y, time) {
+                this.ctx.save();
+                this.ctx.translate(x, y);
+
+                switch (type) {
+                    case 'water':
+                        let radOffset = (time * 0.02) % 20;
+                        this.ctx.strokeStyle = STATE.theme === 'light' ? '#4facfe' : '#00f2fe';
+                        this.ctx.lineWidth = 2;
+                        for(let i=0; i<3; i++) {
+                            this.ctx.beginPath();
+                            this.ctx.arc(0, 0, 10 + radOffset + i*15, 0, Math.PI*2);
+                            this.ctx.globalAlpha = 1 - ((10 + radOffset + i*15) / 50);
+                            this.ctx.stroke();
+                        }
+                        break;
+                        
+                    case 'trees':
+                        this.ctx.fillStyle = '#8b5a2b';
+                        this.ctx.fillRect(-3, 0, 6, 20);
+                        this.ctx.fillStyle = STATE.theme === 'light' ? '#4caf50' : '#2e7d32';
+                        this.ctx.globalAlpha = 0.9;
+                        this.ctx.beginPath(); this.ctx.arc(0, -10, 15, 0, Math.PI*2); this.ctx.fill();
+                        this.ctx.beginPath(); this.ctx.arc(-10, -5, 12, 0, Math.PI*2); this.ctx.fill();
+                        this.ctx.beginPath(); this.ctx.arc(10, -5, 12, 0, Math.PI*2); this.ctx.fill();
+                        break;
+                        
+                    case 'mountains':
+                        this.ctx.fillStyle = STATE.theme === 'light' ? '#7f8c8d' : '#34495e';
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, -60);
+                        this.ctx.lineTo(-40, 20);
+                        this.ctx.lineTo(40, 20);
+                        this.ctx.fill();
+                        this.ctx.fillStyle = '#ffffff';
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, -60);
+                        this.ctx.lineTo(-13, -40);
+                        this.ctx.lineTo(-5, -45);
+                        this.ctx.lineTo(0, -35);
+                        this.ctx.lineTo(10, -45);
+                        this.ctx.lineTo(13, -40);
+                        this.ctx.fill();
+                        break;
+                        
+                    case 'creatures':
+                        let bounce = Math.abs(Math.sin(time * 0.005)) * 10;
+                        this.ctx.fillStyle = STATE.theme === 'light' ? '#e74c3c' : '#ff9ff3';
+                        this.ctx.beginPath();
+                        this.ctx.arc(-10, -bounce, 4, 0, Math.PI*2);
+                        this.ctx.arc(10, -bounce + 5, 3, 0, Math.PI*2);
+                        this.ctx.fill();
+                        break;
+                        
+                    case 'wind':
+                        let wave = Math.sin(time * 0.002) * 20;
+                        this.ctx.strokeStyle = STATE.theme === 'light' ? 'rgba(255,255,255,0.7)' : 'rgba(0,255,204,0.4)';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.lineCap = 'round';
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(-30, -10 + wave);
+                        this.ctx.quadraticCurveTo(0, -30 - wave, 30, -10 + wave);
+                        this.ctx.stroke();
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(-20, 10 - wave);
+                        this.ctx.quadraticCurveTo(0, 30 + wave, 20, 10 - wave);
+                        this.ctx.stroke();
+                        break;
+                        
+                    case 'crystals':
+                        let rot = time * 0.001;
+                        this.ctx.rotate(rot);
+                        this.ctx.fillStyle = STATE.theme === 'light' ? '#9b59b6' : '#00ffff';
+                        this.ctx.globalAlpha = 0.8 + Math.sin(time*0.01)*0.2; 
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, -20);
+                        this.ctx.lineTo(10, 0);
+                        this.ctx.lineTo(0, 20);
+                        this.ctx.lineTo(-10, 0);
+                        this.ctx.fill();
+                        break;
+                }
+
+                this.ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 4. GAME CONTROLLER & UI
+        // ==========================================
+
+        class GameController {
+            constructor() {
+                this.audio = new AudioEngine();
+                this.gfx = new VisualEngine();
+                this.dragState = { isDragging: false, type: null, ghostEl: null };
+                
+                this.initUI();
+                this.bindEvents();
+            }
+
+            initUI() {
+                this.updatePaletteUI();
+            }
+
+            bindEvents() {
+                document.getElementById('btn-start').addEventListener('click', () => {
+                    document.getElementById('start-overlay').style.opacity = '0';
+                    setTimeout(() => document.getElementById('start-overlay').style.visibility = 'hidden', 1000);
+                    this.audio.init();
+                    STATE.isRunning = true;
+                    requestAnimationFrame((t) => this.gfx.drawLoop(t));
+                    this.showMessage("The world is listening. Add elements.", 4000);
+                });
+
+                document.getElementById('btn-theme').addEventListener('click', () => {
+                    STATE.theme = STATE.theme === 'light' ? 'dark' : 'light';
+                    document.body.setAttribute('data-theme', STATE.theme);
+                    document.getElementById('btn-theme').textContent = STATE.theme === 'light' ? 'Dark Mode' : 'Light Mode';
+                });
+
+                document.getElementById('btn-weather').addEventListener('click', () => {
+                    STATE.weatherActive = !STATE.weatherActive;
+                    STATE.weatherType = STATE.theme === 'light' ? 'rain' : 'snow';
+                    this.gfx.initWeather();
+                    document.getElementById('btn-weather').textContent = STATE.weatherActive ? 'Stop Weather' : 'Start Weather';
+                });
+
+                document.addEventListener('mousemove', (e) => this.onMouseMove(e));
+                document.addEventListener('mouseup', (e) => this.onMouseUp(e));
+                
+                document.addEventListener('touchmove', (e) => this.onTouchMove(e), {passive: false});
+                document.addEventListener('touchend', (e) => this.onTouchEnd(e));
+            }
+
+            updatePaletteUI() {
+                const container = document.getElementById('palette-container');
+                container.innerHTML = '';
+
+                Object.values(ELEMENT_TYPES).forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = `palette-item ${STATE.unlocked.includes(item.id) ? '' : 'locked'}`;
+                    el.innerHTML = `<div class="palette-icon">${item.icon}</div><div class="palette-label">${item.label}</div>`;
+                    
+                    if (STATE.unlocked.includes(item.id)) {
+                        el.addEventListener('mousedown', (e) => this.onDragStart(e, item.id));
+                        el.addEventListener('touchstart', (e) => this.onDragStart(e, item.id), {passive: false});
+                        el.title = item.desc;
+                    } else {
+                        el.title = `Unlocks at Harmony ${item.unlockAt}`;
+                    }
+                    container.appendChild(el);
+                });
+            }
+
+            onDragStart(e, type) {
+                if (!STATE.isRunning) return;
+                
+                let clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                let clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+                this.dragState.isDragging = true;
+                this.dragState.type = type;
+                
+                const ghost = document.createElement('div');
+                ghost.className = 'drag-ghost';
+                ghost.innerHTML = ELEMENT_TYPES[type].icon;
+                ghost.style.left = `${clientX}px`;
+                ghost.style.top = `${clientY}px`;
+                document.body.appendChild(ghost);
+                this.dragState.ghostEl = ghost;
+            }
+
+            onMouseMove(e) {
+                if (!this.dragState.isDragging || !this.dragState.ghostEl) return;
+                this.dragState.ghostEl.style.left = `${e.clientX}px`;
+                this.dragState.ghostEl.style.top = `${e.clientY}px`;
+            }
+            
+            onTouchMove(e) {
+                if (!this.dragState.isDragging || !this.dragState.ghostEl) return;
+                e.preventDefault(); 
+                let touch = e.touches[0];
+                this.dragState.ghostEl.style.left = `${touch.clientX}px`;
+                this.dragState.ghostEl.style.top = `${touch.clientY}px`;
+            }
+
+            onMouseUp(e) {
+                if (!this.dragState.isDragging) return;
+                this.handleDrop(e.clientX, e.clientY);
+            }
+
+            onTouchEnd(e) {
+                if (!this.dragState.isDragging) return;
+                let touch = e.changedTouches[0];
+                this.handleDrop(touch.clientX, touch.clientY);
+            }
+
+            handleDrop(clientX, clientY) {
+                this.dragState.isDragging = false;
+                if (this.dragState.ghostEl) {
+                    this.dragState.ghostEl.remove();
+                    this.dragState.ghostEl = null;
+                }
+
+                const uiRect = document.querySelector('.bottom-bar').getBoundingClientRect();
+                
+                if (clientY > uiRect.top) {
+                    return;
+                }
+
+                const xPct = clientX / window.innerWidth;
+                const yPct = clientY / window.innerHeight;
+
+                this.addElementToWorld(this.dragState.type, xPct, yPct);
+                this.gfx.addRipple(clientX, clientY);
+            }
+
+            addElementToWorld(type, x, y) {
+                STATE.elements.push({
+                    type: type,
+                    x: x,
+                    y: y,
+                    birthTime: performance.now()
+                });
+                STATE.counts[type]++;
+                STATE.harmony += 1;
+                
+                this.updateStats();
+                this.checkUnlocks();
+            }
+
+            updateStats() {
+                document.getElementById('val-harmony').innerText = STATE.harmony;
+                document.getElementById('val-elements').innerText = STATE.elements.length;
+            }
+
+            checkUnlocks() {
+                let newlyUnlocked = false;
+                
+                Object.values(ELEMENT_TYPES).forEach(item => {
+                    if (STATE.harmony >= item.unlockAt && !STATE.unlocked.includes(item.id)) {
+                        STATE.unlocked.push(item.id);
+                        newlyUnlocked = true;
+                        this.showMessage(`Unlocked: ${item.label}!`);
+                    }
+                });
+
+                if (STATE.harmony >= 25 && !STATE.weatherUnlocked) {
+                    STATE.weatherUnlocked = true;
+                    document.getElementById('btn-weather').style.display = 'inline-block';
+                    this.showMessage(`Atmosphere shift. Weather unlocked.`);
+                }
+
+                if (newlyUnlocked) {
+                    this.updatePaletteUI();
+                }
+            }
+
+            showMessage(text, duration = 3000) {
+                const msgBox = document.getElementById('message-box');
+                msgBox.innerText = text;
+                msgBox.style.opacity = '1';
+                msgBox.style.transform = 'translate(-50%, 0) scale(1.1)';
+                
+                setTimeout(() => {
+                    msgBox.style.transform = 'translate(-50%, 0) scale(1)';
+                }, 100);
+
+                if (this.msgTimeout) clearTimeout(this.msgTimeout);
+                this.msgTimeout = setTimeout(() => {
+                    msgBox.style.opacity = '0';
+                }, duration);
+            }
+        }
+
+        // ==========================================
+        // 5. INITIALIZATION & LOADER LOGIC
+        // ==========================================
+        window.onload = () => {
+            const loaderScreen = document.getElementById('loader-screen');
+            const loaderText = document.getElementById('loader-text');
+            
+            // Cycle through pseudo-loading messages
+            const messages = ["Tuning Oscillators...", "Generating Biomes...", "Preparing Canvas..."];
+            let msgIdx = 0;
+            const textInterval = setInterval(() => {
+                msgIdx = (msgIdx + 1) % messages.length;
+                loaderText.innerText = messages[msgIdx];
+            }, 800);
+
+            // Simulate loading duration (2.5 seconds)
+            setTimeout(() => {
+                clearInterval(textInterval);
+                loaderScreen.style.opacity = '0';
+                
+                // Remove loader entirely after fade out
+                setTimeout(() => {
+                    loaderScreen.style.visibility = 'hidden';
+                }, 800);
+            }, 2500);
+
+            // Initialize game controller in the background
+            const game = new GameController();
+        };
+
+    </script>
+</body>
+</html>
